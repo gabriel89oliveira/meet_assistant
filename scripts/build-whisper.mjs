@@ -45,7 +45,12 @@ if (platform === 'win32') {
   // Runtime do Visual C++ embutido: o usuário não precisa instalar nada.
   flags.push('-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', ...x86)
 } else if (platform === 'darwin') {
-  flags.push(`-DCMAKE_OSX_ARCHITECTURES=${arch === 'arm64' ? 'arm64' : 'x86_64'}`, '-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0')
+  // Sem BLAS (Accelerate): com ele o VAD (Silero) fica ~40x mais lento na CPU.
+  flags.push(
+    `-DCMAKE_OSX_ARCHITECTURES=${arch === 'arm64' ? 'arm64' : 'x86_64'}`,
+    '-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0',
+    '-DGGML_BLAS=OFF'
+  )
   if (arch === 'arm64') flags.push('-DGGML_METAL=ON', '-DGGML_METAL_EMBED_LIBRARY=ON')
   else flags.push('-DGGML_METAL=OFF', ...x86)
 } else {
