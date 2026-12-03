@@ -1,7 +1,7 @@
 {
   "name": "meet-assistant",
   "productName": "Meet Assistant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Grava microfone e áudio do sistema e transcreve localmente reuniões em formato de chat.",
   "main": "./out/main/index.js",
   "license": "UNLICENSED",
@@ -12,10 +12,13 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:mac": "npm run build && electron-builder --mac"
+    "whisper": "node scripts/build-whisper.mjs",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --arm64 --publish never",
+    "dist:mac-intel": "npm run build && electron-builder --mac --x64 --publish never"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -23,12 +26,12 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  }
+  "author": "Meet Assistant"
 }

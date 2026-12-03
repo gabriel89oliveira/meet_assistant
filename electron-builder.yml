@@ -1,19 +1,36 @@
 appId: com.meetassistant.app
 productName: Meet Assistant
+artifactName: Meet-Assistant-${version}-${os}-${arch}.${ext}
 directories:
   buildResources: build
   output: dist
 files:
   - out/**
   - package.json
+# Motor de transcrição (whisper.cpp) compilado por scripts/build-whisper.mjs.
+extraResources:
+  - from: resources/bin/${os}-${arch}
+    to: bin
 win:
   target: nsis
 nsis:
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Meet Assistant
 mac:
   target: dmg
   category: public.app-category.productivity
+  minimumSystemVersion: '13.0'
+  # Assinatura "ad-hoc": sem certificado pago da Apple, mas necessária para
+  # rodar em Macs com chip Apple. O Gatekeeper pede confirmação na 1ª vez.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
   extendInfo:
-    NSMicrophoneUsageDescription: O Meet Assistant precisa do microfone para transcrever a sua fala.
-    NSAudioCaptureUsageDescription: O Meet Assistant precisa do áudio do sistema para transcrever os outros participantes.
+    NSMicrophoneUsageDescription: O Meet Assistant usa o microfone para transcrever a sua fala.
+    NSAudioCaptureUsageDescription: O Meet Assistant usa o áudio do computador para transcrever os outros participantes.
+    NSScreenCaptureUsageDescription: O macOS exige a permissão de gravação de tela para capturar o áudio do computador. O vídeo não é gravado.
+dmg:
+  title: Meet Assistant ${version}

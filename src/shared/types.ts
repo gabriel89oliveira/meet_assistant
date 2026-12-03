@@ -4,7 +4,30 @@ export type Speaker = 'Você' | 'Outros'
 export interface Segment {
   speaker: Speaker
   start: string
+  /** Fim da fala (ISO 8601), quando conhecido. */
+  end?: string
   text: string
+}
+
+export type TrackId = 'mic' | 'system'
+
+/** Uma trilha de áudio gravada: `mic` vira "Você", `system` vira "Outros". */
+export interface TrackInfo {
+  /** Nome do arquivo WAV dentro da pasta da sessão. */
+  file: string
+  /** Horário (ISO 8601) do primeiro sample da trilha. */
+  startedAt: string
+}
+
+export type ProgressStage = 'download' | 'transcribe'
+
+export interface SessionProgress {
+  sessionId: string
+  stage: ProgressStage
+  /** 0 a 100. */
+  percent: number
+  /** Texto curto para a tela, ex.: "Baixando o modelo (120 de 550 MB)". */
+  message: string
 }
 
 export type SessionStatus = 'idle' | 'recording' | 'processing' | 'done' | 'error'
@@ -19,6 +42,9 @@ export interface Session {
   /** Se true, a gravação de áudio é mantida após a transcrição. */
   saveAudio: boolean
   segments: Segment[]
+  tracks?: Partial<Record<TrackId, TrackInfo>>
+  /** Avisos que não impediram a sessão, ex.: áudio do sistema não capturado. */
+  warnings?: string[]
   error?: string
 }
 
@@ -39,6 +65,18 @@ export interface MeetApi {
   deleteSession(id: string): Promise<void>
   /** Abre o diálogo "Salvar como" e grava o TXT. Retorna o caminho ou null se cancelado. */
   exportTxt(id: string): Promise<string | null>
+  /** Transcreve de novo uma sessão que falhou, se o áudio ainda existir. */
+  retryTranscription(id: string): Promise<Session>
+  /** Avisa o processo principal que a captura começou, com as trilhas que de fato abriram. */
+  beginCapture(id: string, startedAt: string, tracks: TrackId[], warnings: string[]): Promise<void>
+  /** Envia um pedaço de áudio PCM 16 bits, 16 kHz, mono. */
+  sendAudio(id: string, track: TrackId, pcm: ArrayBuffer): void
+  /** No macOS, pede a permissão do microfone. Retorna false se negada. */
+  ensureMicPermission(): Promise<boolean>
+  /** Recebe o progresso do download e da transcrição. Retorna a função que cancela a inscrição. */
+  onProgress(cb: (p: SessionProgress) => void): () => void
+  /** Avisa quando uma sessão muda no processo principal (ex.: transcrição terminou). */
+  onSessionChanged(cb: (id: string) => void): () => void
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<Settings>
 }

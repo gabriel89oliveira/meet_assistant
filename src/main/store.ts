@@ -84,7 +84,9 @@ export class Store {
         await this.update(s.id, {
           status: 'error',
           endedAt: s.endedAt ?? new Date().toISOString(),
-          error: 'A sessão foi interrompida porque o app foi fechado.'
+          error: s.tracks
+            ? 'O app foi fechado antes de terminar. O áudio foi guardado: use “Transcrever de novo”.'
+            : 'O app foi fechado antes de terminar.'
         })
       }
     }
