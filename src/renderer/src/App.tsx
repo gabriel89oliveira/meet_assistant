@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CircleAlert, X } from 'lucide-react'
-import type { Session } from '@shared/types'
+import type { Session, SessionProgress } from '@shared/types'
 import { Icon } from './components/Icon'
 import { NavRail, type Section } from './components/NavRail'
 import { NewSession } from './components/NewSession'
 import { SessionList } from './components/SessionList'
 import { SessionView } from './components/SessionView'
 import { SettingsView } from './components/SettingsView'
+import { recorder, type Levels } from './recorder'
 
 type View = { kind: 'new' } | { kind: 'session'; id: string } | { kind: 'settings' }
 
@@ -24,8 +25,17 @@ export default function App() {
     setSessions(await window.meet.listSessions())
   }, [])
 
+  const [progress, setProgress] = useState<Record<string, SessionProgress>>({})
+  const [levels, setLevels] = useState<Levels>({ mic: 0, system: 0 })
+
   useEffect(() => {
     void refresh()
+    const offProgress = window.meet.onProgress((p) => setProgress((prev) => ({ ...prev, [p.sessionId]: p })))
+    const offChanged = window.meet.onSessionChanged(() => void refresh())
+    return () => {
+      offProgress()
+      offChanged()
+    }
   }, [refresh])
 
   /** Executa uma ação e mostra o erro na tela em vez de falhar em silêncio. */
@@ -40,6 +50,18 @@ export default function App() {
   }, [])
 
   const recording = sessions.some((s) => s.status === 'recording')
+
+  // Nível do microfone e do áudio do computador, para mostrar que a captura está funcionando.
+  useEffect(() => {
+    if (!recording) return
+    const t = setInterval(() => setLevels(recorder.getLevels()), 120)
+    return () => clearInterval(t)
+  }, [recording])
+
+  const startRecording = async (id: string): Promise<void> => {
+    await run(() => recorder.start(id))
+    await refresh()
+  }
   const current = view.kind === 'session' ? sessions.find((s) => s.id === view.id) : undefined
   const section: Section = view.kind === 'session' ? 'sessions' : view.kind
 
@@ -79,12 +101,11 @@ export default function App() {
           <NewSession
             disabled={recording}
             onCreate={async (name, saveAudio, startNow) => {
-              const created = await run(async () => {
-                const s = await window.meet.createSession(name, saveAudio)
-                return startNow ? window.meet.startSession(s.id) : s
-              })
-              await refresh()
-              if (created) setView({ kind: 'session', id: created.id })
+              const created = await run(() => window.meet.createSession(name, saveAudio))
+              if (!created) return
+              setView({ kind: 'session', id: created.id })
+              if (startNow) await startRecording(created.id)
+              else await refresh()
             }}
           />
         )}
@@ -93,12 +114,18 @@ export default function App() {
           <SessionView
             session={current}
             otherRecording={recording && current.status !== 'recording'}
-            onStart={async () => {
-              await run(() => window.meet.startSession(current.id))
+            levels={levels}
+            progress={progress[current.id]}
+            onStart={() => startRecording(current.id)}
+            onStop={async () => {
+              await run(async () => {
+                await recorder.stop()
+                await window.meet.stopSession(current.id)
+              })
               await refresh()
             }}
-            onStop={async () => {
-              await run(() => window.meet.stopSession(current.id))
+            onRetry={async () => {
+              await run(() => window.meet.retryTranscription(current.id))
               await refresh()
             }}
             onExport={() => run(() => window.meet.exportTxt(current.id))}

@@ -53,3 +53,16 @@ html, body, #root { height: 100%; }
 .recording-line { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; color: var(--ink-secondary); }
 .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger-fg); flex: none; animation: rec-pulse 1.2s ease-in-out infinite; }
 @keyframes rec-pulse { 50% { opacity: .35; } }
+
+/* Medidores de nível e progresso */
+.meters { display: flex; flex-direction: column; gap: var(--space-3); max-width: 420px; width: 100%; margin: 0 auto; }
+.meter { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-secondary); font: 400 13px/20px var(--font-sans); }
+.meter__label { width: 150px; flex: none; }
+.meter__off { color: var(--ink-muted); font-size: 12px; }
+.meter__track { position: relative; display: block; flex: 1; height: 6px; border-radius: var(--radius-full); background: var(--bg-subtle); overflow: hidden; }
+.meter__fill { position: absolute; inset: 0 auto 0 0; background: var(--primary); border-radius: var(--radius-full); transition: width .12s linear; }
+.progress-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.progress-card__head { display: flex; justify-content: space-between; }
+.progress-card__pct { font: 400 12px/20px var(--font-sans); color: var(--ink-muted); }
+.progress-card .g4-card__desc { margin: 0; }
+.progress-card .meter__track { flex: none; }

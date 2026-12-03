@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, Download, Info, Square, Circle, Trash2 } from 'lucide-react'
-import type { Session } from '@shared/types'
+import { Circle, CircleAlert, Download, Info, Mic, RotateCcw, Square, Trash2, Volume2 } from 'lucide-react'
+import type { Session, SessionProgress } from '@shared/types'
+import type { Levels } from '../recorder'
 import { formatDateTime, formatDuration, formatTime, mergeSegments } from '@shared/transcript'
 import { Icon } from './Icon'
 import { StatusBadge } from './StatusBadge'
@@ -8,7 +9,10 @@ import { StatusBadge } from './StatusBadge'
 interface Props {
   session: Session
   otherRecording: boolean
+  levels: Levels
+  progress?: SessionProgress
   onStart(): Promise<void>
+  onRetry(): Promise<void>
   onStop(): Promise<void>
   onExport(): Promise<unknown>
   onDelete(): Promise<void>
@@ -24,7 +28,24 @@ function useNow(active: boolean): number {
   return now
 }
 
-export function SessionView({ session, otherRecording, onStart, onStop, onExport, onDelete }: Props) {
+function LevelMeter({ icon, label, value, active }: { icon: typeof Mic; label: string; value: number; active: boolean }) {
+  return (
+    <div className="meter">
+      <Icon as={icon} />
+      <span className="meter__label">{label}</span>
+      {active ? (
+        <span className="meter__track" role="meter" aria-label={label} aria-valuenow={Math.round(value * 100)}>
+          <span className="meter__fill" style={{ width: `${Math.round(value * 100)}%` }} />
+        </span>
+      ) : (
+        <span className="meter__off">Não gravado</span>
+      )}
+    </div>
+  )
+}
+
+export function SessionView(props: Props) {
+  const { session, otherRecording, levels, progress, onStart, onStop, onRetry, onExport, onDelete } = props
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const recording = session.status === 'recording'
@@ -97,6 +118,12 @@ export function SessionView({ session, otherRecording, onStart, onStop, onExport
               Parar gravação
             </button>
           )}
+          {session.status === 'error' && session.tracks && (
+            <button className="g4-btn g4-btn--primary" disabled={busy} onClick={() => void act(onRetry)}>
+              <Icon as={RotateCcw} />
+              Transcrever de novo
+            </button>
+          )}
           {session.status === 'done' && (
             <button className="g4-btn g4-btn--primary" disabled={busy} onClick={() => void act(onExport)}>
               <Icon as={Download} />
@@ -124,6 +151,15 @@ export function SessionView({ session, otherRecording, onStart, onStop, onExport
           </div>
         </div>
       )}
+      {session.warnings?.map((w) => (
+        <div key={w} className="g4-callout">
+          <Icon as={Info} />
+          <div>
+            <strong>Atenção</strong>
+            {w}
+          </div>
+        </div>
+      ))}
       {otherRecording && session.status === 'idle' && (
         <div className="g4-callout">
           <Icon as={Info} />
@@ -137,12 +173,37 @@ export function SessionView({ session, otherRecording, onStart, onStop, onExport
       <div className="transcript">
         <div className="g4-chat transcript__column">
           {recording && (
-            <p className="recording-line">
-              <span className="rec-dot" aria-hidden="true" />
-              Gravando há {elapsed}. A transcrição começa quando você parar.
-            </p>
+            <>
+              <p className="recording-line">
+                <span className="rec-dot" aria-hidden="true" />
+                Gravando há {elapsed}. A transcrição começa quando você parar.
+              </p>
+              <div className="meters">
+                <LevelMeter icon={Mic} label="Microfone" value={levels.mic} active={Boolean(session.tracks?.mic)} />
+                <LevelMeter
+                  icon={Volume2}
+                  label="Áudio do computador"
+                  value={levels.system}
+                  active={Boolean(session.tracks?.system)}
+                />
+              </div>
+            </>
           )}
-          {messages.length === 0 && !recording && (
+          {session.status === 'processing' && (
+            <div className="g4-card progress-card">
+              <div className="progress-card__head">
+                <span className="g4-card__title">{progress?.message ?? 'Preparando a transcrição'}</span>
+                <span className="progress-card__pct">{progress ? `${progress.percent}%` : ''}</span>
+              </div>
+              <span className="meter__track">
+                <span className="meter__fill" style={{ width: `${progress?.percent ?? 0}%` }} />
+              </span>
+              <p className="g4-card__desc">
+                Roda no seu computador. Pode levar alguns minutos; você pode usar outras sessões enquanto isso.
+              </p>
+            </div>
+          )}
+          {messages.length === 0 && !recording && session.status !== 'processing' && (
             <p className="transcript__empty">
               {session.status === 'idle'
                 ? 'Clique em “Iniciar gravação” para começar.'
