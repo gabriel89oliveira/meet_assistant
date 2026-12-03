@@ -11,16 +11,22 @@ export function formatDateTime(iso: string): string {
   )
 }
 
-/** Ordena por horário e junta falas consecutivas da mesma pessoa. */
-export function mergeSegments(segments: Segment[]): Segment[] {
+/**
+ * Ordena por horário e junta falas seguidas da mesma pessoa. Uma pausa maior
+ * que `maxGapMs` abre uma nova fala, porque entre os "Outros" ela costuma
+ * indicar que outra pessoa começou a falar.
+ */
+export function mergeSegments(segments: Segment[], maxGapMs = 1500): Segment[] {
   const sorted = [...segments].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
   const merged: Segment[] = []
   for (const seg of sorted) {
     const text = seg.text.trim()
     if (!text) continue
     const last = merged[merged.length - 1]
-    if (last && last.speaker === seg.speaker) {
+    const gap = last?.end ? Date.parse(seg.start) - Date.parse(last.end) : 0
+    if (last && last.speaker === seg.speaker && gap <= maxGapMs) {
       last.text = `${last.text} ${text}`
+      if (seg.end) last.end = seg.end
     } else {
       merged.push({ ...seg, text })
     }

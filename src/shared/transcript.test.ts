@@ -32,6 +32,16 @@ describe('transcript', () => {
     ])
   })
 
+  it('starts a new message after a long pause from the same speaker', () => {
+    const merged = mergeSegments([
+      { speaker: 'Outros', start: t(14, 0, 0), end: t(14, 0, 4), text: 'Primeira fala.' },
+      { speaker: 'Outros', start: t(14, 0, 5), end: t(14, 0, 8), text: 'Continua.' },
+      { speaker: 'Outros', start: t(14, 0, 12), end: t(14, 0, 15), text: 'Outra pessoa.' }
+    ])
+    expect(merged.map((m) => m.text)).toEqual(['Primeira fala. Continua.', 'Outra pessoa.'])
+    expect(merged[0].end).toBe(t(14, 0, 8))
+  })
+
   it('renders a chat-style TXT', () => {
     const session: Session = {
       id: '1',
