@@ -1,0 +1,19 @@
+appId: com.meetassistant.app
+productName: Meet Assistant
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  extendInfo:
+    NSMicrophoneUsageDescription: O Meet Assistant precisa do microfone para transcrever a sua fala.
+    NSAudioCaptureUsageDescription: O Meet Assistant precisa do áudio do sistema para transcrever os outros participantes.
