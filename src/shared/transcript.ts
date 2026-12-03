@@ -46,3 +46,42 @@ export function safeFileName(name: string): string {
   const cleaned = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim()
   return cleaned || 'transcricao'
 }
+
+const MONTHS = ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.']
+
+const sameDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+/** Data curta no estilo G4: "3 de dez." (com o ano só se for outro ano). */
+export function formatShortDate(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  const base = `${d.getDate()} de ${MONTHS[d.getMonth()]}`
+  return d.getFullYear() === now.getFullYear() ? base : `${base} de ${d.getFullYear()}`
+}
+
+/** Rótulo do grupo de dia na lista de sessões: "Hoje", "Ontem" ou "3 de dez.". */
+export function dayLabel(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  if (sameDay(d, now)) return 'Hoje'
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (sameDay(d, yesterday)) return 'Ontem'
+  return formatShortDate(iso, now)
+}
+
+/** "14:02" */
+export function formatTime(iso: string): string {
+  const d = new Date(iso)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Duração no estilo G4: "45 s", "12 min 5 s", "1 h 3 min". */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`
+  if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`
+  return `${s} s`
+}

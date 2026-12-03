@@ -15,6 +15,7 @@ formato de chat e pode ser baixado em TXT:
 |---|---|
 | Plataformas | Windows 10/11 e macOS 13+ |
 | Tecnologia | Electron + React + TypeScript (electron-vite) |
+| Visual | Guia de estilo **G4** (tokens e componentes `g4-*`, fonte Inter embutida, ícones Lucide) |
 | Transcrição | whisper.cpp local, em português, processada ao **parar** a gravação |
 | Modelo | `large-v3-turbo` (padrão, ~550 MB) ou `small` (rápido, ~190 MB), baixado no primeiro uso |
 | Quem fala | Microfone = "Você", áudio do sistema = "Outros" |
@@ -56,5 +57,6 @@ src/
   main/       processo principal do Electron (armazenamento, IPC, diálogos)
   preload/    ponte segura entre a interface e o processo principal
   renderer/   interface em React
+  renderer/src/g4/  tokens e componentes do guia G4 (não editar à mão; atualizar a partir do guia)
   shared/     tipos e formatação da transcrição (usados nos dois lados)
 ```

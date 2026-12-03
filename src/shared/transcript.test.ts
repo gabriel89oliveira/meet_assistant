@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, mergeSegments, safeFileName, sessionToTxt } from './transcript'
+import {
+  dayLabel,
+  formatDateTime,
+  formatDuration,
+  formatTime,
+  mergeSegments,
+  safeFileName,
+  sessionToTxt
+} from './transcript'
 import type { Session } from './types'
 
 const t = (h: number, m: number, s: number): string => new Date(2026, 11, 3, h, m, s).toISOString()
@@ -50,5 +58,21 @@ describe('transcript', () => {
   it('makes file names safe', () => {
     expect(safeFileName('a/b:c?')).toBe('a_b_c_')
     expect(safeFileName('   ')).toBe('transcricao')
+  })
+})
+
+describe('short formats', () => {
+  const now = new Date(2026, 11, 3, 15, 0, 0)
+  it('labels days', () => {
+    expect(dayLabel(new Date(2026, 11, 3, 9).toISOString(), now)).toBe('Hoje')
+    expect(dayLabel(new Date(2026, 11, 2, 23).toISOString(), now)).toBe('Ontem')
+    expect(dayLabel(new Date(2026, 10, 3).toISOString(), now)).toBe('3 de nov.')
+    expect(dayLabel(new Date(2025, 4, 9).toISOString(), now)).toBe('9 de maio de 2025')
+  })
+  it('formats durations', () => {
+    expect(formatDuration(45_000)).toBe('45 s')
+    expect(formatDuration(12 * 60_000 + 5_000)).toBe('12 min 5 s')
+    expect(formatDuration(3_600_000 + 3 * 60_000)).toBe('1 h 3 min')
+    expect(formatTime(new Date(2026, 0, 1, 9, 5).toISOString())).toBe('09:05')
   })
 })

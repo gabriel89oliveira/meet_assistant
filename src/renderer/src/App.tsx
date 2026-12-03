@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
+import { CircleAlert, X } from 'lucide-react'
 import type { Session } from '@shared/types'
+import { Icon } from './components/Icon'
+import { NavRail, type Section } from './components/NavRail'
 import { NewSession } from './components/NewSession'
 import { SessionList } from './components/SessionList'
 import { SessionView } from './components/SessionView'
 import { SettingsView } from './components/SettingsView'
 
 type View = { kind: 'new' } | { kind: 'session'; id: string } | { kind: 'settings' }
+
+const cleanError = (e: unknown): string =>
+  e instanceof Error
+    ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    : String(e)
 
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([])
@@ -26,40 +34,43 @@ export default function App() {
     try {
       return await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
+      setError(cleanError(e))
       return undefined
     }
   }, [])
 
   const recording = sessions.some((s) => s.status === 'recording')
   const current = view.kind === 'session' ? sessions.find((s) => s.id === view.id) : undefined
+  const section: Section = view.kind === 'session' ? 'sessions' : view.kind
+
+  const navigate = (s: Section): void => {
+    if (s === 'sessions') {
+      const first = sessions[0]
+      setView(first ? { kind: 'session', id: first.id } : { kind: 'new' })
+    } else {
+      setView({ kind: s })
+    }
+  }
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">Meet Assistant</div>
-        <button className="primary block" onClick={() => setView({ kind: 'new' })}>
-          + Nova sessão
-        </button>
-        <SessionList
-          sessions={sessions}
-          selectedId={view.kind === 'session' ? view.id : undefined}
-          onSelect={(id) => setView({ kind: 'session', id })}
-        />
-        <button
-          className={`link ${view.kind === 'settings' ? 'active' : ''}`}
-          onClick={() => setView({ kind: 'settings' })}
-        >
-          ⚙ Configurações
-        </button>
-      </aside>
+      <NavRail current={section} onNavigate={navigate} />
+      <SessionList
+        sessions={sessions}
+        selectedId={view.kind === 'session' ? view.id : undefined}
+        onSelect={(id) => setView({ kind: 'session', id })}
+      />
 
       <main className="content">
         {error && (
-          <div className="alert" role="alert">
-            {error}
-            <button className="link" onClick={() => setError(null)}>
-              fechar
+          <div className="g4-callout callout-danger" role="alert">
+            <Icon as={CircleAlert} />
+            <div className="grow">
+              <strong>Não deu certo</strong>
+              {error}
+            </div>
+            <button className="g4-btn g4-btn--ghost g4-btn--icon" aria-label="Fechar" onClick={() => setError(null)}>
+              <Icon as={X} />
             </button>
           </div>
         )}
@@ -98,8 +109,6 @@ export default function App() {
             }}
           />
         )}
-
-        {view.kind === 'session' && !current && <p className="muted">Sessão não encontrada.</p>}
 
         {view.kind === 'settings' && <SettingsView run={run} />}
       </main>
