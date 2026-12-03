@@ -101,12 +101,6 @@ jobs:
           export WHISPER_VAD="$PWD/.cache/models/ggml-silero-v5.1.2.bin"
           # As máquinas macOS do GitHub são virtuais e não têm GPU de verdade para o Metal.
           [ "${{ matrix.platform }}" = mac ] && export WHISPER_NO_GPU=1
-          if [ "${{ matrix.platform }}" = mac ]; then
-            echo "::group::Diagnóstico do whisper-cli"
-            perl -e 'alarm 240; exec @ARGV' "$WHISPER_BIN" -m "$WHISPER_MODEL" -f test/fixtures/conversa-sistema.wav \
-              -l pt -t 3 -ng -pp --vad -vm "$WHISPER_VAD" 2>&1 | tail -80 || echo "whisper-cli saiu com erro: $?"
-            echo "::endgroup::"
-          fi
           npx vitest run src/main/transcriber.integration.test.ts
 
       - run: npm run build

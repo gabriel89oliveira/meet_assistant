@@ -7,7 +7,7 @@
  *   node scripts/build-whisper.mjs --arch x64   # macOS Intel a partir de um Mac com chip Apple
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const WHISPER_VERSION = 'v1.9.6'
@@ -28,6 +28,19 @@ const src = join(cache, `whisper.cpp-${WHISPER_VERSION}`)
 if (!existsSync(src)) {
   mkdirSync(cache, { recursive: true })
   run('git', ['clone', '--depth', '1', '--branch', WHISPER_VERSION, 'https://github.com/ggml-org/whisper.cpp', src])
+}
+
+// O VAD (Silero) é minúsculo e roda em milhares de pedaços pequenos. Com 4 threads fixas,
+// em máquinas com poucos núcleos livres as threads ficam esperando umas às outras e o VAD
+// fica ~100x mais lento. Com 1 thread ele é rápido em qualquer máquina.
+const whisperCpp = join(src, 'src', 'whisper.cpp')
+const vadThreads = '/*.n_thread                = */ 4,'
+const original = readFileSync(whisperCpp, 'utf8')
+if (original.includes(vadThreads)) {
+  writeFileSync(whisperCpp, original.replace(vadThreads, '/*.n_thread                = */ 1,'))
+  console.log('VAD ajustado para 1 thread')
+} else if (!original.includes('/*.n_thread                = */ 1,')) {
+  throw new Error('Não encontrei a configuração de threads do VAD no whisper.cpp; revise o script.')
 }
 
 const build = join(cache, `whisper-build-${osDir}-${arch}`)

@@ -6,7 +6,7 @@
  * Opcional: WHISPER_NO_GPU=1 para usar só a CPU (máquinas virtuais sem GPU).
  */
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mergeSegments, normalizeWords } from '@shared/transcript'
@@ -30,7 +30,7 @@ describe.runIf(enabled)('transcribeTracks (whisper.cpp real)', () => {
           mic: { file: 'mic.wav', startedAt: t0.toISOString() },
           system: { file: 'system.wav', startedAt: t0.toISOString() }
         },
-        { whisperBin: WHISPER_BIN!, modelPath: WHISPER_MODEL!, vadModelPath: WHISPER_VAD, threads: 4, noGpu: process.env.WHISPER_NO_GPU === '1' },
+        { whisperBin: WHISPER_BIN!, modelPath: WHISPER_MODEL!, vadModelPath: WHISPER_VAD, threads: Math.min(4, availableParallelism()), noGpu: process.env.WHISPER_NO_GPU === '1' },
         (p) => progress.push(p)
       )
       const chat = mergeSegments(segments)
