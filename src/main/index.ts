@@ -83,7 +83,8 @@ function processSession(id: string): void {
           whisperBin: whisperBin(),
           modelPath,
           vadModelPath: vadPath,
-          threads: Math.max(1, Math.min(8, availableParallelism()))
+          threads: Math.max(1, Math.min(8, availableParallelism())),
+          noGpu: process.env.WHISPER_NO_GPU === '1'
         },
         (percent) => progress({ sessionId: id, stage: 'transcribe', percent, message: `Transcrevendo: ${percent}%` })
       )

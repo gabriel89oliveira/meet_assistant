@@ -99,6 +99,8 @@ jobs:
           export WHISPER_BIN="$PWD/resources/bin/${{ matrix.platform }}-${{ matrix.arch }}/$EXE"
           export WHISPER_MODEL="$PWD/.cache/models/ggml-small-q5_1.bin"
           export WHISPER_VAD="$PWD/.cache/models/ggml-silero-v5.1.2.bin"
+          # As máquinas macOS do GitHub são virtuais e não têm GPU de verdade para o Metal.
+          [ "${{ matrix.platform }}" = mac ] && export WHISPER_NO_GPU=1
           npx vitest run src/main/transcriber.integration.test.ts
 
       - run: npm run build

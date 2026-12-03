@@ -3,7 +3,17 @@ import { isHallucination, removeEcho } from '@shared/transcript'
 import type { Segment, Speaker, TrackId, TrackInfo } from '@shared/types'
 import { snapStart, speechRegions } from './vad'
 import { readSamples, SAMPLE_RATE } from './wav'
-import { runWhisper } from './whisper'
+import { runWhisper, type WhisperOptions, type WhisperSegment } from './whisper'
+
+/** Tenta com GPU; se o motor falhar, tenta de novo só com a CPU. */
+async function runWithFallback(opts: WhisperOptions): Promise<WhisperSegment[]> {
+  if (opts.noGpu) return runWhisper(opts)
+  try {
+    return await runWhisper(opts)
+  } catch {
+    return runWhisper({ ...opts, noGpu: true })
+  }
+}
 
 const SPEAKERS: Record<TrackId, Speaker> = { mic: 'Você', system: 'Outros' }
 
@@ -12,6 +22,8 @@ export interface TranscribeConfig {
   modelPath: string
   vadModelPath?: string
   threads: number
+  /** Força o uso só da CPU. */
+  noGpu?: boolean
 }
 
 /**
@@ -41,8 +53,9 @@ export async function transcribeTracks(
   let doneMs = 0
   for (const p of withSpeech) {
     const base = Date.parse(p.info.startedAt)
-    const result = await runWhisper({
+    const result = await runWithFallback({
       bin: config.whisperBin,
+      noGpu: config.noGpu,
       model: config.modelPath,
       vadModel: config.vadModelPath,
       wav: p.wav,
