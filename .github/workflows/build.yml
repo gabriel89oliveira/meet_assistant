@@ -2,11 +2,12 @@ name: Build
 
 # Gera os instaladores do Windows e do macOS a cada push.
 # - Em qualquer branch: os instaladores ficam em "Artifacts" na página da execução.
-# - Em uma tag v* (ex.: v0.2.0): também cria uma Release com os instaladores para baixar.
+# - Em uma tag (ex.: v1.0.0 ou 1.0.0): também cria uma Release com os instaladores para baixar,
+#   e a versão do app passa a ser a da tag.
 on:
   push:
     branches: ['**']
-    tags: ['v*']
+    tags: ['*']
   pull_request:
   workflow_dispatch:
 
@@ -103,6 +104,11 @@ jobs:
           [ "${{ matrix.platform }}" = mac ] && export WHISPER_NO_GPU=1
           npx vitest run src/main/transcriber.integration.test.ts
 
+      - name: Usar a versão da tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+
       - run: npm run build
 
       - name: Gerar o instalador
@@ -120,7 +126,7 @@ jobs:
 
   release:
     name: Publicar release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
     steps:
