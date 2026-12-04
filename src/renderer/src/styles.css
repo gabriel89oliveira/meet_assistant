@@ -66,3 +66,12 @@ html, body, #root { height: 100%; }
 .progress-card__pct { font: 400 12px/20px var(--font-sans); color: var(--ink-muted); }
 .progress-card .g4-card__desc { margin: 0; }
 .progress-card .meter__track { flex: none; }
+
+/* Marca no topo da barra lateral */
+.nav-brand { display: grid; place-items: center; width: var(--nav-item); height: var(--nav-item); border-radius: var(--radius-lg); background: var(--primary); color: var(--on-primary); }
+
+/* Configurações: pasta dos arquivos */
+.folder-card { display: flex; align-items: center; gap: var(--space-3); }
+.folder-card__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.folder-card__path { font-size: 13px; color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-card__actions { display: flex; gap: var(--space-2); flex: none; }

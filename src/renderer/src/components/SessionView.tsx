@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Circle, CircleAlert, Download, Info, Mic, RotateCcw, Square, Trash2, Volume2 } from 'lucide-react'
+import { Circle, CircleAlert, Download, FolderOpen, Info, Mic, RotateCcw, Square, Trash2, Volume2 } from 'lucide-react'
 import type { Session, SessionProgress } from '@shared/types'
 import type { Levels } from '../recorder'
 import { formatDateTime, formatDuration, formatTime, mergeSegments } from '@shared/transcript'
@@ -15,6 +15,7 @@ interface Props {
   onRetry(): Promise<void>
   onStop(): Promise<void>
   onExport(): Promise<unknown>
+  onOpenFolder(): Promise<unknown>
   onDelete(): Promise<void>
 }
 
@@ -45,7 +46,7 @@ function LevelMeter({ icon, label, value, active }: { icon: typeof Mic; label: s
 }
 
 export function SessionView(props: Props) {
-  const { session, otherRecording, levels, progress, onStart, onStop, onRetry, onExport, onDelete } = props
+  const { session, otherRecording, levels, progress, onStart, onStop, onRetry, onExport, onOpenFolder, onDelete } = props
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const recording = session.status === 'recording'
@@ -124,6 +125,12 @@ export function SessionView(props: Props) {
               Transcrever de novo
             </button>
           )}
+          {session.folder && (
+            <button className="g4-btn" disabled={busy} onClick={() => void act(onOpenFolder)} title={session.folder}>
+              <Icon as={FolderOpen} />
+              Abrir pasta
+            </button>
+          )}
           {session.status === 'done' && (
             <button className="g4-btn g4-btn--primary" disabled={busy} onClick={() => void act(onExport)}>
               <Icon as={Download} />
@@ -138,7 +145,7 @@ export function SessionView(props: Props) {
           <Icon as={Info} />
           <div>
             <strong>Excluir esta sessão?</strong>
-            A transcrição e o áudio desta sessão saem do seu computador. Não dá para desfazer.
+            A transcrição e o áudio desta sessão saem do seu computador, inclusive os arquivos que o app salvou na pasta da sessão. Não dá para desfazer.
           </div>
         </div>
       )}

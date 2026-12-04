@@ -13,7 +13,7 @@ export type TrackId = 'mic' | 'system'
 
 /** Uma trilha de áudio gravada: `mic` vira "Você", `system` vira "Outros". */
 export interface TrackInfo {
-  /** Nome do arquivo WAV dentro da pasta da sessão. */
+  /** Nome do arquivo WAV dentro da pasta de arquivos da sessão. */
   file: string
   /** Horário (ISO 8601) do primeiro sample da trilha. */
   startedAt: string
@@ -43,6 +43,10 @@ export interface Session {
   saveAudio: boolean
   segments: Segment[]
   tracks?: Partial<Record<TrackId, TrackInfo>>
+  /** Pasta onde ficam o áudio e o TXT desta sessão (escolhida nas configurações). */
+  folder?: string
+  /** Nome do TXT salvo automaticamente em `folder`. */
+  transcriptFile?: string
   /** Avisos que não impediram a sessão, ex.: áudio do sistema não capturado. */
   warnings?: string[]
   error?: string
@@ -52,6 +56,14 @@ export type ModelId = 'large-v3-turbo' | 'small'
 
 export interface Settings {
   model: ModelId
+  /** Pasta escolhida para salvar áudio e transcrições. Vazia = pasta padrão. */
+  outputDir?: string
+}
+
+export interface OutputDirInfo {
+  /** Pasta usada nas próximas sessões. */
+  path: string
+  isDefault: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = { model: 'large-v3-turbo' }
@@ -77,6 +89,12 @@ export interface MeetApi {
   onProgress(cb: (p: SessionProgress) => void): () => void
   /** Avisa quando uma sessão muda no processo principal (ex.: transcrição terminou). */
   onSessionChanged(cb: (id: string) => void): () => void
+  /** Abre a pasta de arquivos da sessão no Explorer/Finder. */
+  openSessionFolder(id: string): Promise<void>
+  getOutputDir(): Promise<OutputDirInfo>
+  /** Abre o seletor de pastas. Retorna a nova configuração, ou null se cancelado. */
+  chooseOutputDir(): Promise<OutputDirInfo | null>
+  resetOutputDir(): Promise<OutputDirInfo>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<Settings>
 }

@@ -60,7 +60,9 @@ confirmação na primeira vez:
 | Modelos | `large-v3-turbo` q5_0 (Preciso, padrão) ou `small` q5_1 (Rápido), baixados no 1º uso |
 | Quem fala | Microfone = "Você", áudio do computador = "Outros" |
 | Pós-processamento | Remove eco do alto-falante, frases inventadas em silêncio e ajusta o início de cada fala |
-| Dados | Pasta de dados do app (Windows: `%APPDATA%\Meet Assistant`; macOS: `~/Library/Application Support/Meet Assistant`) |
+| Arquivos | Cada sessão ganha uma pasta (`2026-12-04 14-30 - Nome da sessão`) com o TXT e, se escolhido, o áudio. Padrão: `Documentos/Meet Assistant`; dá para trocar em **Configurações › Pasta dos arquivos** |
+| Histórico | Lista de sessões e modelos ficam na pasta de dados do app (Windows: `%APPDATA%\Meet Assistant`; macOS: `~/Library/Application Support/Meet Assistant`) |
+| Ícone | `build/icon.svg` (ícone "sparkles" do Lucide) → `build/icon.png`, usado pelo electron-builder |
 
 ## Desenvolvimento
 

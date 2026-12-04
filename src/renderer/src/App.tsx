@@ -129,6 +129,7 @@ export default function App() {
               await refresh()
             }}
             onExport={() => run(() => window.meet.exportTxt(current.id))}
+            onOpenFolder={() => run(() => window.meet.openSessionFolder(current.id))}
             onDelete={async () => {
               await run(() => window.meet.deleteSession(current.id))
               setView({ kind: 'new' })
