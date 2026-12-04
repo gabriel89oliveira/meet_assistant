@@ -52,6 +52,20 @@ export interface Session {
   error?: string
 }
 
+/** Nível de 0 a 1 de cada trilha, para os medidores. */
+export interface Levels {
+  mic: number
+  system: number
+}
+
+/** O que a janela flutuante mostra enquanto uma sessão grava. */
+export interface MiniState {
+  sessionId: string
+  name: string
+  startedAt: string
+  tracks: TrackId[]
+}
+
 export type ModelId = 'large-v3-turbo' | 'small'
 
 export interface Settings {
@@ -96,5 +110,18 @@ export interface MeetApi {
   chooseOutputDir(): Promise<OutputDirInfo | null>
   resetOutputDir(): Promise<OutputDirInfo>
   getSettings(): Promise<Settings>
+  /** Janela principal: envia os níveis de áudio para a janela flutuante. */
+  reportLevels(levels: Levels): void
+  /** Janela principal: a janela flutuante pediu para parar a gravação. */
+  onStopRequest(cb: () => void): () => void
+  /** Janela flutuante. */
+  mini: {
+    getState(): Promise<MiniState | null>
+    onState(cb: (state: MiniState) => void): () => void
+    onLevels(cb: (levels: Levels) => void): () => void
+    stop(): void
+    openMain(): void
+    dismiss(): void
+  }
   saveSettings(settings: Settings): Promise<Settings>
 }

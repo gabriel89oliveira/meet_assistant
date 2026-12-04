@@ -54,7 +54,11 @@ export default function App() {
   // Nível do microfone e do áudio do computador, para mostrar que a captura está funcionando.
   useEffect(() => {
     if (!recording) return
-    const t = setInterval(() => setLevels(recorder.getLevels()), 120)
+    const t = setInterval(() => {
+      const l = recorder.getLevels()
+      setLevels(l)
+      window.meet.reportLevels(l)
+    }, 120)
     return () => clearInterval(t)
   }, [recording])
 
@@ -62,6 +66,24 @@ export default function App() {
     await run(() => recorder.start(id))
     await refresh()
   }
+
+  const stopRecording = useCallback(
+    async (id: string): Promise<void> => {
+      await run(async () => {
+        await recorder.stop()
+        await window.meet.stopSession(id)
+      })
+      await refresh()
+    },
+    [run, refresh]
+  )
+
+  // "Parar" na janela flutuante.
+  const recordingId = sessions.find((s) => s.status === 'recording')?.id
+  useEffect(() => {
+    if (!recordingId) return
+    return window.meet.onStopRequest(() => void stopRecording(recordingId))
+  }, [recordingId, stopRecording])
   const current = view.kind === 'session' ? sessions.find((s) => s.id === view.id) : undefined
   const section: Section = view.kind === 'session' ? 'sessions' : view.kind
 
@@ -117,13 +139,7 @@ export default function App() {
             levels={levels}
             progress={progress[current.id]}
             onStart={() => startRecording(current.id)}
-            onStop={async () => {
-              await run(async () => {
-                await recorder.stop()
-                await window.meet.stopSession(current.id)
-              })
-              await refresh()
-            }}
+            onStop={() => stopRecording(current.id)}
             onRetry={async () => {
               await run(() => window.meet.retryTranscription(current.id))
               await refresh()

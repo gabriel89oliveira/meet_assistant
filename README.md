@@ -44,6 +44,13 @@ confirmação na primeira vez:
 - Na primeira transcrição, o app baixa o modelo escolhido (550 MB no Preciso, 190 MB no
   Rápido). Depois disso funciona sem internet.
 
+### Janela flutuante
+
+Enquanto grava, se você minimizar o app ou trocar para outro programa (por exemplo, a reunião),
+aparece uma janelinha por cima de tudo com o tempo de gravação, os níveis do microfone e do
+áudio do computador e o botão **Parar**. Dá para arrastar para qualquer canto; o **×** esconde
+(a gravação continua) e o outro botão volta para o app.
+
 ### Dicas para uma boa transcrição
 
 - Use **fone de ouvido**. Sem fone, o microfone capta o som do alto-falante; o app remove
