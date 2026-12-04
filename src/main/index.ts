@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { constants as fsConstants, promises as fs } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -13,7 +13,8 @@ import {
   systemPreferences
 } from 'electron'
 import { safeFileName, sessionToTxt } from '@shared/transcript'
-import type { SessionProgress, Settings, TrackId } from '@shared/types'
+import type { OutputDirInfo, Session, SessionProgress, Settings, TrackId } from '@shared/types'
+import { createUniqueDir, removeDirIfEmpty, sessionFolderName, transcriptFileName } from './files'
 import { ensureFile, fileExists, MODELS, VAD_MODEL } from './models'
 import { Store } from './store'
 import { transcribeTracks } from './transcriber'
@@ -42,6 +43,21 @@ function whisperBin(): string {
 }
 
 const modelsDir = (): string => join(app.getPath('userData'), 'models')
+
+const TRACK_FILES: Record<TrackId, string> = { mic: 'microfone.wav', system: 'audio-do-computador.wav' }
+
+const defaultOutputDir = (): string => join(app.getPath('documents'), 'Meet Assistant')
+
+async function outputDirInfo(): Promise<OutputDirInfo> {
+  const { outputDir } = await store.getSettings()
+  return outputDir ? { path: outputDir, isDefault: false } : { path: defaultOutputDir(), isDefault: true }
+}
+
+/** Onde estão o áudio e o TXT da sessão. Sessões antigas guardavam o áudio junto dos dados do app. */
+const filesDir = (s: Session): string => s.folder ?? store.sessionDir(s.id)
+
+// BOM para o Bloco de Notas antigo do Windows reconhecer UTF-8 (acentos).
+const writeTxt = (file: string, s: Session): Promise<void> => fs.writeFile(file, '\uFEFF' + sessionToTxt(s), 'utf8')
 
 function broadcast(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
@@ -75,7 +91,7 @@ function processSession(id: string): void {
       })
 
       progress({ sessionId: id, stage: 'transcribe', percent: 0, message: 'Transcrevendo' })
-      const dir = store.sessionDir(id)
+      const dir = filesDir(s)
       const segments = await transcribeTracks(
         dir,
         s.tracks ?? {},
@@ -96,7 +112,12 @@ function processSession(id: string): void {
         }
         tracks = undefined
       }
-      await store.update(id, { status: 'done', segments, tracks, error: undefined })
+      const done = await store.update(id, { status: 'done', segments, tracks, error: undefined })
+      if (s.folder) {
+        const transcriptFile = transcriptFileName(s.name)
+        await writeTxt(join(s.folder, transcriptFile), done)
+        await store.update(id, { transcriptFile })
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
       await store
@@ -180,15 +201,23 @@ function registerIpc(): void {
     async (_e, id: string, startedAt: string, tracks: TrackId[], warnings: string[]) => {
       const s = await store.get(id)
       if (!s || s.status !== 'recording') throw new Error('A sessão não está gravando.')
-      const dir = store.sessionDir(id)
+      const base = (await outputDirInfo()).path
+      let dir: string
+      try {
+        dir = await createUniqueDir(base, sessionFolderName(s.name, new Date(startedAt)))
+      } catch (e) {
+        await store.update(id, { status: 'idle', startedAt: undefined })
+        const reason = e instanceof Error ? e.message : String(e)
+        throw new Error(`Não foi possível criar a pasta da sessão em “${base}”. Escolha outra pasta nas Configurações. (${reason})`)
+      }
       const w: Partial<Record<TrackId, WavWriter>> = {}
       const info: NonNullable<typeof s.tracks> = {}
       for (const t of tracks) {
-        w[t] = new WavWriter(join(dir, `${t}.wav`))
-        info[t] = { file: `${t}.wav`, startedAt }
+        w[t] = new WavWriter(join(dir, TRACK_FILES[t]))
+        info[t] = { file: TRACK_FILES[t], startedAt }
       }
       writers.set(id, w)
-      await store.update(id, { tracks: info, warnings: warnings.length ? warnings : undefined })
+      await store.update(id, { folder: dir, tracks: info, warnings: warnings.length ? warnings : undefined })
     }
   )
 
@@ -210,7 +239,7 @@ function registerIpc(): void {
     const s = await store.get(id)
     if (!s) throw new Error('Sessão não encontrada.')
     if (s.status !== 'error') throw new Error('Só dá para transcrever de novo uma sessão que falhou.')
-    const dir = store.sessionDir(id)
+    const dir = filesDir(s)
     const files = Object.values(s.tracks ?? {}).filter((t) => t !== undefined)
     if (files.length === 0) throw new Error('O áudio desta sessão não existe mais.')
     for (const t of files) {
@@ -224,7 +253,50 @@ function registerIpc(): void {
 
   ipcMain.handle('sessions:delete', async (_e, id: string) => {
     await closeWriters(id)
+    const s = await store.get(id)
+    if (s?.folder) {
+      // Apaga só os arquivos que o app criou; outros arquivos na pasta ficam.
+      const names = [...Object.values(s.tracks ?? {}).map((t) => t?.file), s.transcriptFile]
+      for (const name of names) if (name) await fs.rm(join(s.folder, name), { force: true })
+      await removeDirIfEmpty(s.folder)
+    }
     await store.delete(id)
+  })
+
+  ipcMain.handle('sessions:openFolder', async (_e, id: string) => {
+    const s = await store.get(id)
+    if (!s) throw new Error('Sessão não encontrada.')
+    const dir = s.folder ?? (await outputDirInfo()).path
+    if (!(await fileExists(dir))) throw new Error(`A pasta “${dir}” não existe mais.`)
+    const error = await shell.openPath(dir)
+    if (error) throw new Error(error)
+  })
+
+  ipcMain.handle('outputDir:get', () => outputDirInfo())
+
+  ipcMain.handle('outputDir:choose', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Escolher pasta para os arquivos',
+      defaultPath: (await outputDirInfo()).path,
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const result = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const dir = result.filePaths[0]
+    if (result.canceled || !dir) return null
+    try {
+      await fs.access(dir, fsConstants.W_OK)
+    } catch {
+      throw new Error('O app não tem permissão para gravar nessa pasta. Escolha outra.')
+    }
+    await store.saveSettings({ ...(await store.getSettings()), outputDir: dir })
+    return outputDirInfo()
+  })
+
+  ipcMain.handle('outputDir:reset', async () => {
+    const { model } = await store.getSettings()
+    await store.saveSettings({ model })
+    return outputDirInfo()
   })
 
   ipcMain.handle('sessions:exportTxt', async (e, id: string) => {
@@ -233,13 +305,12 @@ function registerIpc(): void {
     const win = BrowserWindow.fromWebContents(e.sender)
     const opts = {
       title: 'Salvar transcrição',
-      defaultPath: join(app.getPath('documents'), `${safeFileName(s.name)}.txt`),
+      defaultPath: join(s.folder ?? app.getPath('documents'), `${safeFileName(s.name)}.txt`),
       filters: [{ name: 'Texto', extensions: ['txt'] }]
     }
     const result = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (result.canceled || !result.filePath) return null
-    // BOM para o Bloco de Notas antigo do Windows reconhecer UTF-8 (acentos).
-    await fs.writeFile(result.filePath, '﻿' + sessionToTxt(s), 'utf8')
+    await writeTxt(result.filePath, s)
     return result.filePath
   })
 
@@ -249,7 +320,10 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('settings:get', () => store.getSettings())
-  ipcMain.handle('settings:save', (_e, settings: Settings) => store.saveSettings(settings))
+  // Só o modelo vem da tela; a pasta muda pelos handlers outputDir:*.
+  ipcMain.handle('settings:save', async (_e, settings: Settings) =>
+    store.saveSettings({ ...(await store.getSettings()), model: settings.model })
+  )
 }
 
 app.whenReady().then(async () => {

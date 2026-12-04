@@ -22,6 +22,10 @@ const api: MeetApi = {
   ensureMicPermission: () => ipcRenderer.invoke('permissions:mic'),
   onProgress: (cb) => subscribe<SessionProgress>('session:progress', cb),
   onSessionChanged: (cb) => subscribe<string>('session:changed', cb),
+  openSessionFolder: (id) => ipcRenderer.invoke('sessions:openFolder', id),
+  getOutputDir: () => ipcRenderer.invoke('outputDir:get'),
+  chooseOutputDir: () => ipcRenderer.invoke('outputDir:choose'),
+  resetOutputDir: () => ipcRenderer.invoke('outputDir:reset'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings)
 }

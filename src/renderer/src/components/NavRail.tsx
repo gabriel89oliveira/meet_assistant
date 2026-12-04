@@ -1,4 +1,4 @@
-import { MessageSquareText, Plus, Settings } from 'lucide-react'
+import { MessageSquareText, Plus, Settings, Sparkles } from 'lucide-react'
 import { Icon } from './Icon'
 
 export type Section = 'sessions' | 'new' | 'settings'
@@ -28,7 +28,9 @@ export function NavRail({ current, onNavigate }: Props) {
   )
   return (
     <nav className="g4-nav" aria-label="Principal">
-      <span className="g4-nav__brand">G4</span>
+      <span className="g4-nav__brand nav-brand" title="Meet Assistant" aria-label="Meet Assistant">
+        <Icon as={Sparkles} />
+      </span>
       {ITEMS.map((i) => item(i.id, i.label, i.icon))}
       <span className="g4-nav__spacer" />
       <span className="g4-nav__sep" />
