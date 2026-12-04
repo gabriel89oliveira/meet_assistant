@@ -14,8 +14,10 @@ formato de chat e pode ser baixado em TXT:
 Os instaladores são gerados automaticamente pelo GitHub Actions a cada push
 (workflow **Build**).
 
-- **Versões publicadas:** aba **Releases** do repositório (criadas ao publicar uma release
-  com uma tag nova, por exemplo `v1.0.0`; a versão do app passa a ser a da tag).
+- **Versões publicadas:** aba **Releases** do repositório (para lançar uma versão nova, mude
+  `version` no `package.json` e faça o merge na `main`: o build cria a tag `v<versão>` e a
+  Release com os instaladores. Também funciona criar uma release com uma tag nova na página
+  de Releases).
 - **Builds de qualquer branch:** aba **Actions** › execução do workflow **Build** ›
   seção **Artifacts** (precisa estar logado no GitHub; o arquivo vem em `.zip`).
 

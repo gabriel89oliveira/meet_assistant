@@ -2,8 +2,10 @@ name: Build
 
 # Gera os instaladores do Windows e do macOS a cada push.
 # - Em qualquer branch: os instaladores ficam em "Artifacts" na página da execução.
-# - Em uma tag (ex.: v1.0.0 ou 1.0.0): também cria uma Release com os instaladores para baixar,
-#   e a versão do app passa a ser a da tag.
+# - Na main: se a versão do package.json ainda não tem release, cria a tag v<versão> e a
+#   Release com os instaladores. Para lançar uma versão nova, basta mudar a versão e fazer o merge.
+# - Em uma tag criada à mão (ex.: v1.0.0 ou 1.0.0): também cria a Release, e a versão do app
+#   passa a ser a da tag.
 on:
   push:
     branches: ['**']
@@ -16,7 +18,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # Na main, não cancela: uma execução pode estar publicando uma release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   WHISPER_VERSION: v1.9.6
@@ -25,8 +28,23 @@ jobs:
   test:
     name: Testes
     runs-on: ubuntu-latest
+    outputs:
+      new-release: ${{ steps.version.outputs.new }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Ver se a versão já foi lançada
+        id: version
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] \
+             && [ -z "$(git ls-remote --tags origin "refs/tags/v$V" "refs/tags/$V")" ]; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "Versão $V ainda não lançada: esta execução vai publicar a release v$V."
+          else
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -126,8 +144,8 @@ jobs:
 
   release:
     name: Publicar release
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || needs.test.outputs.new-release == 'true'
+    needs: [test, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -138,3 +156,6 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+          # Na main, cria a tag v<versão> neste commit. Em uma tag, usa a própria tag.
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || needs.test.outputs.tag }}
+          target_commitish: ${{ github.sha }}
