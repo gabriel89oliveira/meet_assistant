@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  compareVersions,
   formatClock,
   dayLabel,
   formatDateTime,
@@ -124,5 +125,14 @@ describe('formatClock', () => {
     expect(formatClock(0)).toBe('0:00')
     expect(formatClock(247_000)).toBe('4:07')
     expect(formatClock(3_729_000)).toBe('1:02:09')
+  })
+})
+
+describe('compareVersions', () => {
+  it('compara número a número, com ou sem "v"', () => {
+    expect(compareVersions('0.1.10', '0.1.9')).toBeGreaterThan(0)
+    expect(compareVersions('v0.2.0', '0.1.2')).toBeGreaterThan(0)
+    expect(compareVersions('0.1.2', 'v0.1.2')).toBe(0)
+    expect(compareVersions('0.1.2', '1.0.0')).toBeLessThan(0)
   })
 })

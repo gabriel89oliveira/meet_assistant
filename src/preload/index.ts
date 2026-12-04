@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { Levels, MeetApi, MiniState, SessionProgress } from '@shared/types'
+import type { Levels, MeetApi, MiniState, SessionProgress, UpdateStatus } from '@shared/types'
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, payload: T): void => cb(payload)
@@ -28,6 +28,10 @@ const api: MeetApi = {
   resetOutputDir: () => ipcRenderer.invoke('outputDir:reset'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  getUpdateStatus: () => ipcRenderer.invoke('update:get'),
+  onUpdateStatus: (cb) => subscribe<UpdateStatus>('update:status', cb),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  openUpdatePage: () => ipcRenderer.invoke('update:open'),
   reportLevels: (levels) => ipcRenderer.send('recording:levels', levels),
   onStopRequest: (cb) => subscribe<void>('recording:stop-request', () => cb()),
   mini: {

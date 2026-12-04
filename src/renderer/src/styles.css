@@ -91,3 +91,4 @@ html, body, #root { height: 100%; }
 .mini__stop { flex: none; }
 .mini__side { display: flex; flex-direction: column; flex: none; }
 .mini__icon { width: 28px; height: 28px; }
+.update-banner { align-items: center; }

@@ -66,6 +66,17 @@ export interface MiniState {
   tracks: TrackId[]
 }
 
+/**
+ * Atualização do app.
+ * - `ready`: Windows, a versão nova já foi baixada e instala ao reiniciar.
+ * - `available`: macOS, há versão nova para baixar na página de Releases.
+ */
+export type UpdateStatus =
+  | { state: 'none' }
+  | { state: 'downloading'; version: string; percent: number }
+  | { state: 'ready'; version: string }
+  | { state: 'available'; version: string; url: string }
+
 export type ModelId = 'large-v3-turbo' | 'small'
 
 export interface Settings {
@@ -110,6 +121,12 @@ export interface MeetApi {
   chooseOutputDir(): Promise<OutputDirInfo | null>
   resetOutputDir(): Promise<OutputDirInfo>
   getSettings(): Promise<Settings>
+  getUpdateStatus(): Promise<UpdateStatus>
+  onUpdateStatus(cb: (status: UpdateStatus) => void): () => void
+  /** Reinicia o app instalando a versão baixada (Windows). */
+  installUpdate(): Promise<void>
+  /** Abre a página da versão nova no navegador (macOS). */
+  openUpdatePage(): Promise<void>
   /** Janela principal: envia os níveis de áudio para a janela flutuante. */
   reportLevels(levels: Levels): void
   /** Janela principal: a janela flutuante pediu para parar a gravação. */

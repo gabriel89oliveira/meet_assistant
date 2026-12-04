@@ -11,6 +11,11 @@ files:
 extraResources:
   - from: resources/bin/${os}-${arch}
     to: bin
+# Atualização automática pelas Releases do GitHub (o build gera o latest.yml).
+publish:
+  provider: github
+  owner: gabriel89oliveira
+  repo: meet_assistant
 win:
   target: nsis
 nsis:

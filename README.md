@@ -44,6 +44,15 @@ confirmação na primeira vez:
 - Na primeira transcrição, o app baixa o modelo escolhido (550 MB no Preciso, 190 MB no
   Rápido). Depois disso funciona sem internet.
 
+### Atualizações
+
+O app procura versão nova nas Releases do GitHub ao abrir e a cada 4 horas.
+
+- **Windows:** baixa sozinho em segundo plano e instala quando você fecha o app, ou na hora,
+  pelo botão **Reiniciar e atualizar**.
+- **macOS:** mostra um aviso com o botão **Baixar**. A troca automática no Mac exige um
+  certificado pago da Apple (Apple Developer Program).
+
 ### Janela flutuante
 
 Enquanto grava, se você minimizar o app ou trocar para outro programa (por exemplo, a reunião),

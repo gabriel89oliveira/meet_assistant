@@ -82,6 +82,18 @@ export function formatTime(iso: string): string {
 }
 
 /** Duração no estilo G4: "45 s", "12 min 5 s", "1 h 3 min". */
+/** Compara versões "1.2.3" (aceita "v" na frente). Positivo se `a` for mais nova. */
+export function compareVersions(a: string, b: string): number {
+  const parts = (v: string): number[] => v.replace(/^v/, '').split('-')[0].split('.').map((n) => Number(n) || 0)
+  const pa = parts(a)
+  const pb = parts(b)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
 /** Cronômetro compacto: "4:07" ou "1:02:09". */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))

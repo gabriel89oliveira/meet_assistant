@@ -20,6 +20,7 @@ import { Store } from './store'
 import { transcribeTracks } from './transcriber'
 import { repairWav, WavWriter } from './wav'
 import { MiniWindow } from './mini'
+import { setupUpdater } from './updater'
 import { killAllWhisper } from './whisper'
 
 // macOS 13+: permite capturar o áudio do sistema junto com a tela (ScreenCaptureKit / Core Audio).
@@ -347,6 +348,7 @@ app.whenReady().then(async () => {
   setupCapture()
   registerIpc()
   mini = new MiniWindow(() => mainWindow, loadRenderer)
+  setupUpdater({ broadcast: (st) => broadcast('update:status', st), isRecording: () => writers.size > 0 })
   createWindow()
 
   app.on('activate', () => {
