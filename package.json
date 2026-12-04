@@ -1,7 +1,7 @@
 {
   "name": "meet-assistant",
   "productName": "Meet Assistant",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Grava microfone e áudio do sistema e transcreve localmente reuniões em formato de chat.",
   "main": "./out/main/index.js",
   "license": "UNLICENSED",
@@ -33,5 +33,8 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
-  "author": "Meet Assistant"
+  "author": "Meet Assistant",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

@@ -7,6 +7,7 @@ import { NewSession } from './components/NewSession'
 import { SessionList } from './components/SessionList'
 import { SessionView } from './components/SessionView'
 import { SettingsView } from './components/SettingsView'
+import { UpdateBanner } from './components/UpdateBanner'
 import { recorder, type Levels } from './recorder'
 
 type View = { kind: 'new' } | { kind: 'session'; id: string } | { kind: 'settings' }
@@ -106,6 +107,7 @@ export default function App() {
       />
 
       <main className="content">
+        <UpdateBanner recording={recording} run={run} />
         {error && (
           <div className="g4-callout callout-danger" role="alert">
             <Icon as={CircleAlert} />
