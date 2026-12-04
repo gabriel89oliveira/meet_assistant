@@ -19,6 +19,7 @@ import { ensureFile, fileExists, MODELS, VAD_MODEL } from './models'
 import { Store } from './store'
 import { transcribeTracks } from './transcriber'
 import { repairWav, WavWriter } from './wav'
+import { MiniWindow } from './mini'
 import { killAllWhisper } from './whisper'
 
 // macOS 13+: permite capturar o áudio do sistema junto com a tela (ScreenCaptureKit / Core Audio).
@@ -30,6 +31,8 @@ if (process.platform === 'darwin') {
 }
 
 let store: Store
+let mainWindow: BrowserWindow | null = null
+let mini: MiniWindow
 const writers = new Map<string, Partial<Record<TrackId, WavWriter>>>()
 let queue: Promise<void> = Promise.resolve()
 
@@ -157,12 +160,21 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  loadRenderer(win)
+  mainWindow = win
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null
+  })
+  mini.attach(win)
   return win
+}
+
+function loadRenderer(win: BrowserWindow, hash = ''): void {
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void win.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''))
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/index.html'), hash ? { hash } : undefined)
+  }
 }
 
 function setupCapture(): void {
@@ -218,6 +230,7 @@ function registerIpc(): void {
       }
       writers.set(id, w)
       await store.update(id, { folder: dir, tracks: info, warnings: warnings.length ? warnings : undefined })
+      mini.setRecording({ sessionId: id, name: s.name, startedAt, tracks })
     }
   )
 
@@ -229,6 +242,7 @@ function registerIpc(): void {
     const s = await store.get(id)
     if (!s) throw new Error('Sessão não encontrada.')
     if (s.status !== 'recording') return s
+    mini.setRecording(null)
     await closeWriters(id)
     const updated = await store.update(id, { status: 'processing', endedAt: new Date().toISOString() })
     processSession(id)
@@ -252,6 +266,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('sessions:delete', async (_e, id: string) => {
+    if (writers.has(id)) mini.setRecording(null)
     await closeWriters(id)
     const s = await store.get(id)
     if (s?.folder) {
@@ -331,10 +346,11 @@ app.whenReady().then(async () => {
   await store.recoverInterrupted()
   setupCapture()
   registerIpc()
+  mini = new MiniWindow(() => mainWindow, loadRenderer)
   createWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (!mainWindow) createWindow()
   })
 })
 

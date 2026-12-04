@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatClock,
   dayLabel,
   formatDateTime,
   formatDuration,
@@ -115,5 +116,13 @@ describe('echo and hallucinations', () => {
     expect(isHallucination(' ... ')).toBe(true)
     expect(isHallucination('Obrigado por assistir a apresentação, João')).toBe(false)
     expect(isHallucination('Bom dia, pessoal.')).toBe(false)
+  })
+})
+
+describe('formatClock', () => {
+  it('mostra minutos:segundos e horas quando passar de 1 h', () => {
+    expect(formatClock(0)).toBe('0:00')
+    expect(formatClock(247_000)).toBe('4:07')
+    expect(formatClock(3_729_000)).toBe('1:02:09')
   })
 })

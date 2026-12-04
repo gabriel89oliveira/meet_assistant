@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { MeetApi, SessionProgress } from '@shared/types'
+import type { Levels, MeetApi, MiniState, SessionProgress } from '@shared/types'
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, payload: T): void => cb(payload)
@@ -27,7 +27,17 @@ const api: MeetApi = {
   chooseOutputDir: () => ipcRenderer.invoke('outputDir:choose'),
   resetOutputDir: () => ipcRenderer.invoke('outputDir:reset'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
-  saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings)
+  saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  reportLevels: (levels) => ipcRenderer.send('recording:levels', levels),
+  onStopRequest: (cb) => subscribe<void>('recording:stop-request', () => cb()),
+  mini: {
+    getState: () => ipcRenderer.invoke('mini:getState'),
+    onState: (cb) => subscribe<MiniState>('mini:state', cb),
+    onLevels: (cb) => subscribe<Levels>('mini:levels', cb),
+    stop: () => ipcRenderer.send('mini:stop'),
+    openMain: () => ipcRenderer.send('mini:open'),
+    dismiss: () => ipcRenderer.send('mini:dismiss')
+  }
 }
 
 contextBridge.exposeInMainWorld('meet', api)

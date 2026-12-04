@@ -8,9 +8,10 @@ import './g4/tokens.css'
 import './g4/components.css'
 import './styles.css'
 import App from './App'
+import { MiniView } from './components/MiniView'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {window.location.hash === '#mini' ? <MiniView /> : <App />}
   </StrictMode>
 )
